@@ -1,0 +1,88 @@
+// Fallback functionality when DataStar doesn't load
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if DataStar loaded
+    setTimeout(function() {
+        if (typeof window.DataStar === 'undefined') {
+            console.log('DataStar not loaded, adding fallback functionality');
+            addFallbackHandlers();
+        }
+    }, 1000);
+});
+
+function addFallbackHandlers() {
+    // Add click handlers for data-star buttons
+    document.querySelectorAll('[data-star-get], [data-star-post]').forEach(button => {
+        button.addEventListener('click', async function(e) {
+            e.preventDefault();
+            
+            const url = this.getAttribute('data-star-get') || this.getAttribute('data-star-post');
+            const method = this.getAttribute('data-star-get') ? 'GET' : 'POST';
+            const target = this.getAttribute('data-star-target');
+            const vals = this.getAttribute('data-star-vals');
+            
+            try {
+                let fetchUrl = url;
+                let options = { method };
+                
+                if (method === 'GET' && vals) {
+                    // Parse vals and add to URL
+                    const valsObj = JSON.parse(vals);
+                    const params = new URLSearchParams();
+                    
+                    Object.keys(valsObj).forEach(key => {
+                        let value = valsObj[key];
+                        if (value.startsWith('#')) {
+                            // Get value from element
+                            const el = document.querySelector(value);
+                            value = el ? el.value : '';
+                        }
+                        params.append(key, value);
+                    });
+                    
+                    fetchUrl += '?' + params.toString();
+                } else if (method === 'POST' && vals) {
+                    // Parse vals and add to body
+                    const valsObj = JSON.parse(vals);
+                    Object.keys(valsObj).forEach(key => {
+                        let value = valsObj[key];
+                        if (value.startsWith('#')) {
+                            const el = document.querySelector(value);
+                            valsObj[key] = el ? el.value : '';
+                        }
+                    });
+                    
+                    options.headers = { 'Content-Type': 'application/json' };
+                    options.body = JSON.stringify(valsObj);
+                }
+                
+                const response = await fetch(fetchUrl, options);
+                const html = await response.text();
+                
+                if (target) {
+                    const targetEl = document.querySelector(target);
+                    if (targetEl) {
+                        targetEl.innerHTML = html;
+                    }
+                } else {
+                    // Show in a default location
+                    showResult(html);
+                }
+                
+            } catch (error) {
+                console.error('Fallback request failed:', error);
+                showResult(`<div style="color: red;">Error: ${error.message}</div>`);
+            }
+        });
+    });
+}
+
+function showResult(html) {
+    let resultDiv = document.getElementById('fallback-result');
+    if (!resultDiv) {
+        resultDiv = document.createElement('div');
+        resultDiv.id = 'fallback-result';
+        resultDiv.style.cssText = 'margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 4px; background: #f9f9f9;';
+        document.querySelector('.container').appendChild(resultDiv);
+    }
+    resultDiv.innerHTML = html;
+}

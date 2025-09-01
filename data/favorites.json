@@ -1,0 +1,41 @@
+[
+  {
+    "id": "1756766134562",
+    "title": "Test Movie",
+    "year": "2023",
+    "imdbID": "tt1234567",
+    "poster": null,
+    "addedAt": "2025-09-01T22:35:34.562Z"
+  },
+  {
+    "id": "1756766134595",
+    "year": "",
+    "imdbID": "",
+    "poster": null,
+    "addedAt": "2025-09-01T22:35:34.595Z"
+  },
+  {
+    "id": "1756766134607",
+    "title": "Persistent Test Movie",
+    "year": "2023",
+    "imdbID": "",
+    "poster": null,
+    "addedAt": "2025-09-01T22:35:34.607Z"
+  },
+  {
+    "id": "1756766169872",
+    "title": "Integration Test Movie",
+    "year": "2023",
+    "imdbID": "tt9999999",
+    "poster": null,
+    "addedAt": "2025-09-01T22:36:09.872Z"
+  },
+  {
+    "id": "1756767257038",
+    "title": "test-video.mp4",
+    "year": "",
+    "imdbID": "",
+    "poster": null,
+    "addedAt": "2025-09-01T22:54:17.038Z"
+  }
+]
