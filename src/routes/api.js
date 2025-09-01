@@ -1,9 +1,12 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const router = express.Router();
 
 const movieService = require('../services/movieService');
 const torrentService = require('../services/torrentService');
 const favoritesService = require('../services/favoritesService');
+const logger = require('../services/logger');
 
 // Search movies
 router.get('/search', async (req, res) => {
@@ -202,6 +205,58 @@ router.get('/downloads', (req, res) => {
     } catch (error) {
         console.error('Downloads status error:', error);
         res.send('<div>Error loading downloads</div>');
+    }
+});
+
+// Get logs
+router.get('/logs', (req, res) => {
+    try {
+        if (req.query.download === 'true') {
+            // Download log file
+            const logFile = logger.getLogFile();
+            if (fs.existsSync(logFile)) {
+                res.download(logFile);
+            } else {
+                res.status(404).send('No log file found');
+            }
+            return;
+        }
+
+        const logs = logger.getRecentLogs(100);
+        
+        if (logs.length === 0) {
+            return res.send('<div style="color: #666;">No logs yet</div>');
+        }
+
+        // Format logs for display
+        const html = logs.map(line => {
+            let color = '#0f0'; // default green
+            if (line.includes('ERROR:')) color = '#f00';
+            else if (line.includes('WARN:')) color = '#ff0';
+            else if (line.includes('INFO:')) color = '#0ff';
+            
+            return `<div style="color: ${color}; margin: 2px 0;">${line}</div>`;
+        }).join('');
+        
+        res.send(html);
+    } catch (error) {
+        logger.error('Failed to get logs', { error: error.message });
+        res.send('<div style="color: #f00;">Error loading logs</div>');
+    }
+});
+
+// Clear logs
+router.delete('/logs', (req, res) => {
+    try {
+        const logFile = logger.getLogFile();
+        if (fs.existsSync(logFile)) {
+            fs.writeFileSync(logFile, '');
+            logger.info('Logs cleared by user');
+        }
+        res.send('<div style="color: #0ff;">Logs cleared</div>');
+    } catch (error) {
+        logger.error('Failed to clear logs', { error: error.message });
+        res.send('<div style="color: #f00;">Error clearing logs</div>');
     }
 });
 

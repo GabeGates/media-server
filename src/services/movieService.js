@@ -1,16 +1,24 @@
 const axios = require('axios');
+const logger = require('./logger');
 
 class MovieService {
     constructor() {
         // Using free OMDB API - get key at http://www.omdbapi.com/apikey.aspx
         this.apiKey = process.env.OMDB_API_KEY || 'demo'; // Replace with real key
         this.baseUrl = 'http://www.omdbapi.com/';
+        
+        if (!process.env.OMDB_API_KEY) {
+            logger.warn('OMDB API key not set, using demo data');
+        }
     }
 
     async searchMovies(query) {
         try {
+            logger.debug(`Searching movies for: ${query}`);
+            
             // If no real API key, return demo data
             if (!process.env.OMDB_API_KEY) {
+                logger.info('Using demo movie data (no API key)');
                 return this.getDemoMovies(query);
             }
 
@@ -23,16 +31,27 @@ class MovieService {
             });
 
             if (response.data.Response === 'True') {
-                return response.data.Search.map(movie => ({
+                const movies = response.data.Search.map(movie => ({
                     title: movie.Title,
                     year: movie.Year,
                     imdbID: movie.imdbID,
                     poster: movie.Poster !== 'N/A' ? movie.Poster : null
                 }));
+                
+                logger.info(`Found ${movies.length} movies for "${query}"`);
+                return movies;
             }
+            
+            logger.warn(`No movies found for "${query}"`, { response: response.data });
             return [];
         } catch (error) {
-            console.error('Movie search error:', error.message);
+            logger.error('Movie search failed', {
+                query,
+                error: error.message,
+                status: error.response?.status,
+                statusText: error.response?.statusText
+            });
+            
             // Return demo data on error
             return this.getDemoMovies(query);
         }

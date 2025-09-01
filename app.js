@@ -4,11 +4,17 @@ const path = require('path');
 const { execSync } = require('child_process');
 const os = require('os');
 
+// Import logger first
+const logger = require('./src/services/logger');
+
 // Import routes
 const pageRoutes = require('./src/routes/pages');
 const apiRoutes = require('./src/routes/api');
 
 const app = express();
+
+// Add request logging middleware
+app.use(logger.requestLogger());
 
 // Middleware
 app.use(express.json());
@@ -19,8 +25,9 @@ let PORT = 8001; // fallback
 try {
   const config = JSON.parse(fs.readFileSync('server_config.json', 'utf8'));
   PORT = config.port;
+  logger.info(`Using port ${PORT} from config`);
 } catch (err) {
-  console.log('Using fallback port 8001');
+  logger.warn('Using fallback port 8001', { error: err.message });
 }
 
 const MEDIA_DIR = './media';
@@ -28,6 +35,7 @@ const MEDIA_DIR = './media';
 // Ensure media directory exists
 if (!fs.existsSync(MEDIA_DIR)) {
     fs.mkdirSync(MEDIA_DIR, { recursive: true });
+    logger.info('Created media directory');
 }
 
 // Helper functions
@@ -111,6 +119,14 @@ const hostname = os.hostname();
 const customDomain = getCustomDomain();
 
 app.listen(PORT, '0.0.0.0', () => {
+  logger.info('Enhanced Family Media Server started', {
+    port: PORT,
+    customDomain: customDomain,
+    hostname: hostname,
+    localIP: localIP,
+    mediaDir: path.resolve(MEDIA_DIR)
+  });
+  
   console.log('✅ Enhanced Family Media Server running!');
   if (customDomain) {
     console.log(`🎯 Easy URL: http://${customDomain}:${PORT}`);
@@ -119,6 +135,7 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`🌐 IP access: http://${localIP}:${PORT}`);
   console.log(`💻 Local: http://localhost:${PORT}`);
   console.log(`📁 Videos: ${path.resolve(MEDIA_DIR)}`);
+  console.log(`📋 Logs: ${path.resolve('./logs')}`);
   console.log('');
   console.log('🎬 Features:');
   console.log('  • Video streaming with seeking');

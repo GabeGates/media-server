@@ -1,6 +1,7 @@
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
+const logger = require('../services/logger');
 const router = express.Router();
 
 const MEDIA_DIR = './media';
@@ -27,6 +28,7 @@ router.get('/', (req, res) => {
                 <a href="/torrents">📥 Free Content</a>
                 <a href="/favorites">⭐ Favorites</a>
                 <a href="/downloads">📊 Downloads</a>
+                <a href="/logs">📋 Logs</a>
             </nav>
             
             <div class="container">
@@ -121,6 +123,7 @@ router.get('/search', (req, res) => {
                 <a href="/torrents">📥 Free Content</a>
                 <a href="/favorites">⭐ Favorites</a>
                 <a href="/downloads">📊 Downloads</a>
+                <a href="/logs">📋 Logs</a>
             </nav>
             
             <div class="container">
@@ -210,6 +213,7 @@ router.get('/torrents', (req, res) => {
                 <a href="/torrents">📥 Free Content</a>
                 <a href="/favorites">⭐ Favorites</a>
                 <a href="/downloads">📊 Downloads</a>
+                <a href="/logs">📋 Logs</a>
             </nav>
             
             <div class="container">
@@ -257,6 +261,7 @@ router.get('/favorites', (req, res) => {
                 <a href="/torrents">📥 Free Content</a>
                 <a href="/favorites">⭐ Favorites</a>
                 <a href="/downloads">📊 Downloads</a>
+                <a href="/logs">📋 Logs</a>
             </nav>
             
             <div class="container">
@@ -290,6 +295,7 @@ router.get('/downloads', (req, res) => {
                 <a href="/torrents">📥 Free Content</a>
                 <a href="/favorites">⭐ Favorites</a>
                 <a href="/downloads">📊 Downloads</a>
+                <a href="/logs">📋 Logs</a>
             </nav>
             
             <div class="container">
@@ -301,6 +307,78 @@ router.get('/downloads', (req, res) => {
                     <div class="loading">Loading downloads...</div>
                 </div>
             </div>
+        </body>
+        </html>
+    `;
+    res.send(html);
+});
+
+// Logs page
+router.get('/logs', (req, res) => {
+    const html = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Server Logs - Family Media Server</title>
+            <link rel="stylesheet" href="/css/style.css">
+            <script src="/js/fallback.js"></script>
+        </head>
+        <body>
+            <nav>
+                <a href="/">🎬 Videos</a>
+                <a href="/search">🔍 Search Movies</a>
+                <a href="/torrents">📥 Free Content</a>
+                <a href="/favorites">⭐ Favorites</a>
+                <a href="/downloads">📊 Downloads</a>
+                <a href="/logs">📋 Logs</a>
+                <a href="/logs">📋 Logs</a>
+            </nav>
+            
+            <div class="container">
+                <h1>📋 Server Logs</h1>
+                
+                <div style="background: #f8f9fa; padding: 10px; margin: 10px 0; border-radius: 4px; font-size: 12px;">
+                    <strong>🔧 Log Info:</strong><br>
+                    • Logs are stored in ./logs/ directory<br>
+                    • Files are rotated daily<br>
+                    • Captures errors, warnings, and requests<br>
+                    • Auto-refreshes every 5 seconds
+                </div>
+                
+                <div style="margin: 20px 0;">
+                    <button class="btn" onclick="refreshLogs()">🔄 Refresh Now</button>
+                    <button class="btn" onclick="clearLogs()" style="background: #dc3545;">🗑️ Clear Logs</button>
+                    <button class="btn" onclick="downloadLogs()" style="background: #6c757d;">💾 Download</button>
+                </div>
+                
+                <div id="logs-container" 
+                     data-star-load="/api/logs"
+                     data-star-poll="5000"
+                     style="background: #000; color: #0f0; padding: 15px; border-radius: 4px; font-family: monospace; font-size: 12px; height: 500px; overflow-y: auto;">
+                    Loading logs...
+                </div>
+            </div>
+            
+            <script>
+                function refreshLogs() {
+                    fetch('/api/logs')
+                        .then(r => r.text())
+                        .then(html => {
+                            document.getElementById('logs-container').innerHTML = html;
+                        });
+                }
+                
+                function clearLogs() {
+                    if (confirm('Clear all logs?')) {
+                        fetch('/api/logs', { method: 'DELETE' })
+                            .then(() => refreshLogs());
+                    }
+                }
+                
+                function downloadLogs() {
+                    window.open('/api/logs?download=true');
+                }
+            </script>
         </body>
         </html>
     `;
