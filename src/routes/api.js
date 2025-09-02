@@ -208,6 +208,38 @@ router.get('/downloads', (req, res) => {
     }
 });
 
+// Client-side logs endpoint
+router.post('/client-logs', (req, res) => {
+    try {
+        const { timestamp, level, message, metadata } = req.body;
+        
+        // Log to server with CLIENT prefix
+        const clientMessage = `[CLIENT] ${message}`;
+        
+        switch (level) {
+            case 'error':
+                logger.error(clientMessage, metadata);
+                break;
+            case 'warn':
+                logger.warn(clientMessage, metadata);
+                break;
+            case 'info':
+                logger.info(clientMessage, metadata);
+                break;
+            default:
+                logger.debug(clientMessage, metadata);
+        }
+        
+        res.status(200).json({ success: true });
+    } catch (error) {
+        logger.error('Failed to process client log', { 
+            error: error.message,
+            body: req.body 
+        });
+        res.status(500).json({ error: 'Failed to log' });
+    }
+});
+
 // Get logs
 router.get('/logs', (req, res) => {
     try {

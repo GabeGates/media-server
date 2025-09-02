@@ -4,7 +4,14 @@ document.addEventListener('DOMContentLoaded', function() {
     setTimeout(function() {
         if (typeof window.DataStar === 'undefined') {
             console.log('DataStar not loaded, adding fallback functionality');
+            if (window.clientLogger) {
+                window.clientLogger.logWarning('DataStar not loaded, using fallback');
+            }
             addFallbackHandlers();
+        } else {
+            if (window.clientLogger) {
+                window.clientLogger.logInfo('DataStar loaded successfully');
+            }
         }
     }, 1000);
 });
@@ -14,6 +21,14 @@ function addFallbackHandlers() {
     document.querySelectorAll('[data-star-get], [data-star-post]').forEach(button => {
         button.addEventListener('click', async function(e) {
             e.preventDefault();
+            
+            if (window.clientLogger) {
+                window.clientLogger.logInfo('Fallback handler triggered', {
+                    buttonText: this.textContent?.trim(),
+                    dataStarGet: this.getAttribute('data-star-get'),
+                    dataStarPost: this.getAttribute('data-star-post')
+                });
+            }
             
             const url = this.getAttribute('data-star-get') || this.getAttribute('data-star-post');
             const method = this.getAttribute('data-star-get') ? 'GET' : 'POST';
@@ -58,6 +73,14 @@ function addFallbackHandlers() {
                 const response = await fetch(fetchUrl, options);
                 const html = await response.text();
                 
+                if (window.clientLogger) {
+                    window.clientLogger.logInfo('Fallback request successful', {
+                        url: fetchUrl,
+                        method,
+                        status: response.status
+                    });
+                }
+                
                 if (target) {
                     const targetEl = document.querySelector(target);
                     if (targetEl) {
@@ -70,6 +93,14 @@ function addFallbackHandlers() {
                 
             } catch (error) {
                 console.error('Fallback request failed:', error);
+                if (window.clientLogger) {
+                    window.clientLogger.logError('Fallback request failed', {
+                        url,
+                        method,
+                        error: error.message,
+                        stack: error.stack
+                    });
+                }
                 showResult(`<div style="color: red;">Error: ${error.message}</div>`);
             }
         });
