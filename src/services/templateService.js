@@ -9,7 +9,7 @@ class TemplateService {
     <title>${title} - Family Media Server</title>
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/client-logger.js"></script>
-    ${includeDataStar ? '<script src="https://unpkg.com/data-star@1.0.0/dist/data-star.js"></script>' : ''}
+    ${includeDataStar ? '<script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@main/bundles/datastar.js"></script>' : ''}
     <script src="/js/fallback.js"></script>
 </head>
 <body>

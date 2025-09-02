@@ -51,9 +51,7 @@ router.get('/search', async (req, res) => {
                         <p><strong>Year:</strong> ${movie.year}</p>
                         <p><strong>IMDB ID:</strong> ${movie.imdbID}</p>
                         <button class="btn btn-success" 
-                                data-star-post="/api/favorites" 
-                                data-star-vals='{"title": "${movie.title}", "year": "${movie.year}", "imdbID": "${movie.imdbID}", "poster": "${movie.poster || ''}"}'
-                                data-star-target="#error-display">
+                                data-on-click="@post('/api/favorites', {title: '${movie.title}', year: '${movie.year}', imdbID: '${movie.imdbID}', poster: '${movie.poster || ''}'})">
                             Add to Favorites
                         </button>
                     </div>
@@ -134,8 +132,7 @@ router.get('/favorites', (req, res) => {
                         <p><strong>Added:</strong> ${new Date(fav.addedAt).toLocaleDateString()}</p>
                     </div>
                     <button class="btn" style="background: #dc3545;" 
-                            data-star-delete="/api/favorites/${fav.id}"
-                            data-star-target="closest .movie-result">
+                            data-on-click="@delete('/api/favorites/${fav.id}'); this.closest('.movie-result').remove()">
                         Remove
                     </button>
                 </div>

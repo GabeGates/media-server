@@ -35,9 +35,7 @@ router.get('/', (req, res) => {
                     </video>
                     <div style="margin-top: 10px;">
                         <button class="btn btn-success" 
-                                data-star-post="/api/favorites" 
-                                data-star-vals='{"title": "${f}", "type": "local"}'
-                                data-star-target="#error-display"
+                                data-on-click="@post('/api/favorites', {title: '${f}', type: 'local'})"
                                 onclick="showDebug('Clicked Add to Favorites for ${f}')">
                             Add to Favorites
                         </button>
@@ -95,9 +93,8 @@ router.get('/search', (req, res) => {
         <div class="search-box">
             <input type="text" id="searchQuery" placeholder="Enter movie name (e.g. 'batman')..." value="batman" />
             <button class="btn" 
-                    data-star-get="/api/search" 
-                    data-star-vals='{"q": "#searchQuery"}' 
-                    data-star-target="#results"
+                    data-on-click="@get('/api/search?q=' + searchQuery.value)"
+                    data-target="#results"
                     onclick="showDebug('Searching for: ' + document.getElementById('searchQuery').value)">
                 Search Movies
             </button>
@@ -152,16 +149,15 @@ router.get('/torrents', (req, res) => {
         <div class="search-box">
             <input type="text" id="torrentQuery" placeholder="Search free content..." />
             <button class="btn" 
-                    data-star-get="/api/torrents" 
-                    data-star-vals='{"q": "#torrentQuery"}' 
-                    data-star-target="#torrent-list">
+                    data-on-click="@get('/api/torrents?q=' + torrentQuery.value)"
+                    data-target="#torrent-list">
                 Search
             </button>
         </div>
         
         <button class="btn" 
-                data-star-get="/api/torrents" 
-                data-star-target="#torrent-list">
+                data-on-click="@get('/api/torrents')"
+                data-target="#torrent-list">
             Load Popular Content
         </button>
         
@@ -177,7 +173,8 @@ router.get('/favorites', (req, res) => {
         <h1>⭐ Your Favorites</h1>
         
         <div id="favorites-list" 
-             data-star-load="/api/favorites">
+             data-on-load="@get('/api/favorites')"
+             data-target="#favorites-list">
             <div class="loading">Loading favorites...</div>
         </div>
     `;

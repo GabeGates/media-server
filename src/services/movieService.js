@@ -58,6 +58,11 @@ class MovieService {
     }
 
     getDemoMovies(query) {
+        // Return empty for empty queries to match expected behavior
+        if (!query || query.trim() === '') {
+            return [];
+        }
+        
         const demoMovies = [
             {
                 title: `Demo: ${query} Movie 1`,
