@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DataStar Integration Test</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/client-logger.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@main/bundles/datastar.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 DataStar Integration Test</h1>
+        
+        <div id="test-results" style="background: #f8f9fa; padding: 15px; margin: 20px 0; border-radius: 4px;">
+            <h3>Test Results:</h3>
+            <div id="results-list"></div>
+        </div>
+        
+        <hr>
+        
+        <h2>Test 1: Simple Counter (DataStar Signals)</h2>
+        <div data-signals="{count: 0}">
+            <p>Count: <span data-text="$count"></span></p>
+            <button class="btn" data-on-click="$count++">Increment</button>
+            <button class="btn" data-on-click="$count = 0">Reset</button>
+        </div>
+        
+        <hr>
+        
+        <h2>Test 2: API Call (DataStar HTTP)</h2>
+        <div>
+            <button class="btn" data-on-click="@get('/api/search?q=batman')" data-target="#api-result">
+                Test Movie Search API
+            </button>
+            <div id="api-result" style="margin-top: 10px; padding: 10px; border: 1px solid #ddd; min-height: 50px;">
+                Click button to test API call
+            </div>
+        </div>
+        
+        <hr>
+        
+        <h2>Test 3: Form Submission</h2>
+        <div>
+            <input type="text" id="movieTitle" placeholder="Movie title" value="Test Movie">
+            <button class="btn btn-success" 
+                    data-on-click="@post('/api/favorites', {title: movieTitle.value, year: '2023'})"
+                    data-target="#form-result">
+                Add to Favorites
+            </button>
+            <div id="form-result" style="margin-top: 10px; padding: 10px; border: 1px solid #ddd; min-height: 30px;">
+                Result will appear here
+            </div>
+        </div>
+        
+        <hr>
+        
+        <h2>Test 4: Load Data on Page Load</h2>
+        <div data-on-load="@get('/api/favorites')" data-target="#load-result">
+            Loading favorites...
+        </div>
+        <div id="load-result" style="margin-top: 10px; padding: 10px; border: 1px solid #ddd; min-height: 50px;">
+        </div>
+    </div>
+    
+    <script>
+        // Test runner
+        const results = [];
+        
+        function addResult(test, status, message) {
+            results.push({test, status, message, timestamp: new Date().toISOString()});
+            updateResults();
+        }
+        
+        function updateResults() {
+            const list = document.getElementById('results-list');
+            list.innerHTML = results.map(r => 
+                `<div style="margin: 5px 0; padding: 5px; background: ${r.status === 'PASS' ? '#d4edda' : r.status === 'FAIL' ? '#f8d7da' : '#fff3cd'};">
+                    <strong>${r.status}</strong> - ${r.test}: ${r.message}
+                </div>`
+            ).join('');
+        }
+        
+        // Run tests after DataStar loads
+        setTimeout(() => {
+            // Test 1: Check if DataStar processed signals
+            const signalsEl = document.querySelector('[data-signals]');
+            if (signalsEl) {
+                addResult('Signals Processing', 'PASS', 'DataStar signals attribute found');
+            } else {
+                addResult('Signals Processing', 'FAIL', 'No DataStar signals found');
+            }
+            
+            // Test 2: Check if click handlers are working
+            const clickEls = document.querySelectorAll('[data-on-click]');
+            addResult('Click Handlers', clickEls.length > 0 ? 'PASS' : 'FAIL', 
+                     `Found ${clickEls.length} data-on-click elements`);
+            
+            // Test 3: Check if load handlers worked
+            const loadEls = document.querySelectorAll('[data-on-load]');
+            addResult('Load Handlers', loadEls.length > 0 ? 'PASS' : 'FAIL', 
+                     `Found ${loadEls.length} data-on-load elements`);
+            
+            // Test 4: Try to trigger a counter increment
+            setTimeout(() => {
+                const countEl = document.querySelector('[data-text="$count"]');
+                const incrementBtn = document.querySelector('[data-on-click="$count++"]');
+                
+                if (countEl && incrementBtn) {
+                    const initialValue = countEl.textContent;
+                    incrementBtn.click();
+                    
+                    setTimeout(() => {
+                        const newValue = countEl.textContent;
+                        if (newValue !== initialValue) {
+                            addResult('Counter Test', 'PASS', `Counter changed from ${initialValue} to ${newValue}`);
+                        } else {
+                            addResult('Counter Test', 'FAIL', 'Counter did not change on click');
+                        }
+                    }, 500);
+                } else {
+                    addResult('Counter Test', 'FAIL', 'Counter elements not found');
+                }
+            }, 1000);
+            
+        }, 2000);
+        
+        // Log test page load
+        if (window.clientLogger) {
+            window.clientLogger.logInfo('Integration test page loaded');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DataStar Test</title>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@main/bundles/datastar.js"></script>
+</head>
+<body>
+    <h1>DataStar Test Page</h1>
+    
+    <div data-signals="{count: 0}">
+        <p>Count: <span data-text="$count"></span></p>
+        <button data-on-click="$count++">Increment</button>
+        <button data-on-click="$count = 0">Reset</button>
+    </div>
+    
+    <hr>
+    
+    <div>
+        <button data-on-click="@get('/api/search?q=batman')" data-target="#result">
+            Test API Call
+        </button>
+        <div id="result"></div>
+    </div>
+    
+    <script>
+        // Check if DataStar loaded
+        setTimeout(() => {
+            console.log('DataStar loaded:', typeof window.datastar !== 'undefined');
+            console.log('Window object keys:', Object.keys(window).filter(k => k.toLowerCase().includes('data')));
+        }, 2000);
+    </script>
+</body>
+</html>

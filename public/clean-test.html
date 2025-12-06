@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Clean DataStar Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .btn { padding: 10px 15px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .btn:hover { background: #0056b3; }
+        .result { margin: 10px 0; padding: 10px; border: 1px solid #ddd; border-radius: 4px; min-height: 30px; }
+        .status { position: fixed; top: 10px; right: 10px; padding: 5px 10px; border-radius: 4px; font-size: 12px; z-index: 9999; }
+        .working { background: #28a745; color: white; }
+        .failed { background: #dc3545; color: white; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Clean DataStar Test</h1>
+    <p>This page has no external scripts that could interfere with DataStar.</p>
+    
+    <div id="status" class="status">Testing...</div>
+    
+    <h2>Test 1: Counter (Signals)</h2>
+    <div data-signals="{count: 0}">
+        <p>Count: <span data-text="$count">0</span></p>
+        <button class="btn" data-on-click="$count++">+1</button>
+        <button class="btn" data-on-click="$count--">-1</button>
+        <button class="btn" data-on-click="$count = 0">Reset</button>
+    </div>
+    
+    <h2>Test 2: API Call</h2>
+    <button class="btn" data-on-click="@get('/api/search?q=batman')" data-target="#api-result">
+        Test API Call
+    </button>
+    <div id="api-result" class="result">Click button to test API</div>
+    
+    <h2>Test 3: Form Data</h2>
+    <input type="text" id="testInput" value="Hello DataStar" style="padding: 8px; margin: 5px;">
+    <button class="btn" data-on-click="@post('/api/favorites', {title: testInput.value})" data-target="#form-result">
+        Submit
+    </button>
+    <div id="form-result" class="result">Form result will appear here</div>
+    
+    <!-- Load DataStar AFTER the DOM is ready -->
+    <script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@main/bundles/datastar.js"></script>
+    
+    <script>
+        // Test DataStar functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const status = document.getElementById('status');
+            
+            // Test 1: Check if DataStar processes signals
+            setTimeout(() => {
+                const countSpan = document.querySelector('[data-text="$count"]');
+                const incrementBtn = document.querySelector('[data-on-click="$count++"]');
+                
+                if (countSpan && incrementBtn) {
+                    // Try to increment and see if it changes
+                    const initialValue = countSpan.textContent;
+                    incrementBtn.click();
+                    
+                    setTimeout(() => {
+                        const newValue = countSpan.textContent;
+                        if (newValue !== initialValue) {
+                            status.textContent = 'DataStar Working!';
+                            status.className = 'status working';
+                            console.log('✅ DataStar is working! Counter changed from', initialValue, 'to', newValue);
+                        } else {
+                            status.textContent = 'DataStar Failed';
+                            status.className = 'status failed';
+                            console.log('❌ DataStar failed - counter did not change');
+                        }
+                    }, 500);
+                } else {
+                    status.textContent = 'Elements Not Found';
+                    status.className = 'status failed';
+                    console.log('❌ DataStar elements not found');
+                }
+            }, 2000);
+        });
+        
+        // Catch any errors
+        window.addEventListener('error', function(e) {
+            console.error('Page error:', e.message, 'at', e.filename + ':' + e.lineno);
+            document.getElementById('status').textContent = 'Error: ' + e.message;
+            document.getElementById('status').className = 'status failed';
+        });
+    </script>
+</body>
+</html>

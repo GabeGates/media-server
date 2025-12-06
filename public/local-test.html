@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Local DataStar Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .btn { padding: 10px 15px; margin: 5px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .status { position: fixed; top: 10px; right: 10px; padding: 5px 10px; border-radius: 4px; font-size: 12px; z-index: 9999; }
+        .working { background: #28a745; color: white; }
+        .failed { background: #dc3545; color: white; }
+        .loading { background: #ffc107; color: black; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Local DataStar Test</h1>
+    
+    <div id="status" class="status loading">Loading DataStar...</div>
+    
+    <div id="debug" style="background: #f8f9fa; padding: 10px; margin: 10px 0; border-radius: 4px; font-size: 12px;">
+        <strong>Debug Info:</strong><br>
+        <div id="debug-info">Checking DataStar...</div>
+    </div>
+    
+    <h2>Test: Counter</h2>
+    <div data-signals="{count: 0}">
+        <p>Count: <span data-text="$count">0</span></p>
+        <button class="btn" data-on-click="$count++">+1</button>
+        <button class="btn" data-on-click="$count = 0">Reset</button>
+    </div>
+    
+    <!-- Load local DataStar -->
+    <script type="module" src="/js/datastar.js"></script>
+    
+    <script>
+        const status = document.getElementById('status');
+        const debugInfo = document.getElementById('debug-info');
+        
+        function updateDebug(message) {
+            debugInfo.innerHTML += '<br>' + message;
+            console.log(message);
+        }
+        
+        // Check if DataStar script loads
+        const script = document.querySelector('script[src="/js/datastar.js"]');
+        script.onload = function() {
+            updateDebug('✅ DataStar script loaded successfully');
+            testDataStar();
+        };
+        
+        script.onerror = function() {
+            updateDebug('❌ DataStar script failed to load');
+            status.textContent = 'Script Load Failed';
+            status.className = 'status failed';
+        };
+        
+        function testDataStar() {
+            updateDebug('🧪 Testing DataStar functionality...');
+            
+            setTimeout(() => {
+                const countSpan = document.querySelector('[data-text="$count"]');
+                const incrementBtn = document.querySelector('[data-on-click="$count++"]');
+                
+                if (!countSpan || !incrementBtn) {
+                    updateDebug('❌ DataStar elements not found');
+                    status.textContent = 'Elements Not Found';
+                    status.className = 'status failed';
+                    return;
+                }
+                
+                updateDebug('✅ DataStar elements found');
+                updateDebug('🔄 Testing counter increment...');
+                
+                const initialValue = countSpan.textContent;
+                updateDebug(`Initial count: ${initialValue}`);
+                
+                // Try to increment
+                incrementBtn.click();
+                
+                setTimeout(() => {
+                    const newValue = countSpan.textContent;
+                    updateDebug(`New count: ${newValue}`);
+                    
+                    if (newValue !== initialValue && parseInt(newValue) === parseInt(initialValue) + 1) {
+                        updateDebug('🎉 DataStar is working!');
+                        status.textContent = 'DataStar Working!';
+                        status.className = 'status working';
+                    } else {
+                        updateDebug('❌ Counter did not increment properly');
+                        status.textContent = 'DataStar Failed';
+                        status.className = 'status failed';
+                    }
+                }, 500);
+            }, 1000);
+        }
+        
+        // Fallback test if script events don't fire
+        setTimeout(() => {
+            if (status.textContent === 'Loading DataStar...') {
+                updateDebug('⚠️ Script events did not fire, testing anyway...');
+                testDataStar();
+            }
+        }, 3000);
+        
+        // Error handling
+        window.addEventListener('error', function(e) {
+            updateDebug(`❌ Error: ${e.message} at ${e.filename}:${e.lineno}`);
+        });
+    </script>
+</body>
+</html>

@@ -8,9 +8,18 @@ class TemplateService {
 <head>
     <title>${title} - Family Media Server</title>
     <link rel="stylesheet" href="/css/style.css">
+    <script>
+        // Error isolation
+        window.addEventListener('error', function(e) {
+            if (e.filename && (e.filename.includes('passkey') || e.filename.includes('extension'))) {
+                console.warn('Blocked external script error:', e.message);
+                e.preventDefault();
+                return false;
+            }
+        });
+    </script>
     <script src="/js/client-logger.js"></script>
-    ${includeDataStar ? '<script type="module" src="https://cdn.jsdelivr.net/gh/starfederation/datastar@main/bundles/datastar.js"></script>' : ''}
-    <script src="/js/fallback.js"></script>
+    ${includeDataStar ? '<script type="module" src="/js/datastar.js"></script>' : ''}
 </head>
 <body>
     ${this.getNavigation()}
@@ -20,6 +29,42 @@ class TemplateService {
     </div>
     
     ${includePolling ? this.getPollingScript() : ''}
+    
+    <script>
+        // Simple DataStar test
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                const datastarElements = document.querySelectorAll('[data-on-click], [data-signals]');
+                console.log('DataStar elements found:', datastarElements.length);
+                
+                // Create visual indicator
+                const indicator = document.createElement('div');
+                indicator.style.cssText = 'position: fixed; top: 10px; right: 10px; padding: 5px 10px; border-radius: 4px; font-size: 12px; z-index: 9999; background: #ffc107; color: black;';
+                indicator.textContent = 'Testing DataStar...';
+                document.body.appendChild(indicator);
+                
+                // Test if DataStar processes a simple signal
+                const testEl = document.createElement('div');
+                testEl.setAttribute('data-signals', '{"loaded": true}');
+                testEl.setAttribute('data-text', '$loaded ? "Working" : "Failed"');
+                testEl.style.display = 'none';
+                document.body.appendChild(testEl);
+                
+                setTimeout(() => {
+                    if (testEl.textContent === 'Working') {
+                        indicator.textContent = 'DataStar Working!';
+                        indicator.style.background = '#28a745';
+                        indicator.style.color = 'white';
+                    } else {
+                        indicator.textContent = 'DataStar Failed';
+                        indicator.style.background = '#dc3545';
+                        indicator.style.color = 'white';
+                    }
+                    testEl.remove();
+                }, 1500);
+            }, 1000);
+        });
+    </script>
 </body>
 </html>
         `.trim();

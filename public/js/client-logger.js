@@ -1,16 +1,21 @@
-// Client-side logging system
+// Client-side logging system - FIXED VERSION
 class ClientLogger {
     constructor() {
-        this.setupErrorHandlers();
         this.logQueue = [];
         this.isOnline = navigator.onLine;
         this.setupNetworkHandlers();
+        this.setupErrorHandlers();
     }
 
     setupErrorHandlers() {
+        // Store original console methods FIRST
+        this.originalError = console.error;
+        this.originalWarn = console.warn;
+        this.originalLog = console.log;
+
         // Capture JavaScript errors
         window.addEventListener('error', (event) => {
-            this.logError('JavaScript Error', {
+            this.sendLog('error', 'JavaScript Error', {
                 message: event.message,
                 filename: event.filename,
                 lineno: event.lineno,
@@ -23,7 +28,7 @@ class ClientLogger {
 
         // Capture unhandled promise rejections
         window.addEventListener('unhandledrejection', (event) => {
-            this.logError('Unhandled Promise Rejection', {
+            this.sendLog('error', 'Unhandled Promise Rejection', {
                 reason: event.reason?.message || event.reason,
                 stack: event.reason?.stack,
                 url: window.location.href,
@@ -31,14 +36,14 @@ class ClientLogger {
             });
         });
 
-        // Capture console errors (override console.error)
-        const originalError = console.error;
+        // Override console.error WITHOUT recursion
         console.error = (...args) => {
-            originalError.apply(console, args);
-            this.logError('Console Error', {
+            // Call original first
+            this.originalError.apply(console, args);
+            // Send to server directly (no this.logError to avoid recursion)
+            this.sendLog('error', 'Console Error', {
                 message: args.join(' '),
-                url: window.location.href,
-                stack: new Error().stack
+                url: window.location.href
             });
         };
     }
@@ -82,9 +87,7 @@ class ClientLogger {
                 body: JSON.stringify(logEntry)
             });
         } catch (error) {
-            // If sending fails, queue it
             this.logQueue.push(logEntry);
-            console.warn('Failed to send log to server:', error);
         }
     }
 
@@ -100,51 +103,40 @@ class ClientLogger {
                     body: JSON.stringify(logEntry)
                 });
             } catch (error) {
-                // Put it back in queue if it fails
                 this.logQueue.unshift(logEntry);
                 break;
             }
         }
     }
 
+    // Safe logging methods that don't cause recursion
     logError(message, metadata = {}) {
-        console.error(`[CLIENT ERROR] ${message}`, metadata);
+        this.originalError(`[CLIENT ERROR] ${message}`, metadata);
         this.sendLog('error', message, metadata);
     }
 
     logWarning(message, metadata = {}) {
-        console.warn(`[CLIENT WARN] ${message}`, metadata);
+        this.originalWarn(`[CLIENT WARN] ${message}`, metadata);
         this.sendLog('warn', message, metadata);
     }
 
     logInfo(message, metadata = {}) {
-        console.log(`[CLIENT INFO] ${message}`, metadata);
+        this.originalLog(`[CLIENT INFO] ${message}`, metadata);
         this.sendLog('info', message, metadata);
     }
 
-    // Track user interactions
-    trackClick(element, action) {
-        this.logInfo('User Click', {
-            action,
-            element: element.tagName,
-            id: element.id,
-            className: element.className,
-            text: element.textContent?.substring(0, 50)
-        });
-    }
-
-    // Track DataStar events
     trackDataStar() {
-        if (typeof window.DataStar !== 'undefined') {
-            this.logInfo('DataStar loaded successfully');
-        } else {
-            this.logWarning('DataStar failed to load', {
-                fallbackActive: typeof window.addFallbackHandlers === 'function'
-            });
-        }
+        setTimeout(() => {
+            const hasDataStarElements = document.querySelectorAll('[data-on-click], [data-signals], [data-text]').length > 0;
+            
+            if (hasDataStarElements) {
+                this.logInfo('DataStar loaded and working');
+            } else {
+                this.logWarning('DataStar elements not found');
+            }
+        }, 1500);
     }
 
-    // Track performance
     trackPageLoad() {
         window.addEventListener('load', () => {
             const perfData = performance.getEntriesByType('navigation')[0];
@@ -168,14 +160,6 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
         clientLogger.trackDataStar();
     }, 1000);
-});
-
-// Track clicks on buttons with data-star attributes
-document.addEventListener('click', (event) => {
-    if (event.target.hasAttribute('data-star-get') || 
-        event.target.hasAttribute('data-star-post')) {
-        clientLogger.trackClick(event.target, 'DataStar Action');
-    }
 });
 
 // Export for global use

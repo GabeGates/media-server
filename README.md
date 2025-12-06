@@ -17,6 +17,7 @@ A comprehensive local media server with movie search, torrent downloads, and fav
 - **📊 Download Tracking**: Monitor torrent download progress
 - **📱 Mobile Friendly**: Works great on phones, tablets, and smart TVs
 - **🎯 Easy URLs**: Access via custom domain (m.local) or hostname
+- **📋 Real-time Logging**: Client and server-side error tracking
 
 ## 🛠 Installation
 
@@ -33,13 +34,52 @@ npm start
 
 ## 🧪 Testing
 
+### Unit Tests
 ```bash
 # Run all tests
 npm test
 
 # Run tests in watch mode
 npm run test:watch
+
+# Run with coverage
+npm test -- --coverage
 ```
+
+### Integration Tests
+```bash
+# Run comprehensive integration tests
+./test_integration.sh
+```
+
+### Manual Testing
+The server includes several test pages for debugging DataStar functionality:
+
+- **Integration Test**: `http://localhost:8001/integration-test.html`
+  - Tests DataStar signals, API calls, and form submissions
+  - Automated test runner with pass/fail results
+  
+- **Clean Test**: `http://localhost:8001/clean-test.html`
+  - Minimal test environment without external interference
+  - Tests counter functionality and API integration
+  
+- **Local Test**: `http://localhost:8001/local-test.html`
+  - Uses locally downloaded DataStar (no CDN dependency)
+  - Detailed debug information and step-by-step testing
+
+**Note**: Test files are automatically excluded from git commits via `.gitignore`
+
+### Test Coverage
+- **Unit Tests**: Services and utilities (24 tests)
+- **Integration Tests**: API endpoints and full workflows
+- **Browser Tests**: DataStar functionality and client-side logging
+- **Error Handling**: Graceful failure scenarios
+
+### Logging & Debugging
+- **Server Logs**: View at `http://localhost:8001/logs`
+- **Client Logging**: Automatic error capture and reporting
+- **Real-time Monitoring**: Auto-refreshing log viewer
+- **Error Context**: Full stack traces and metadata
 
 ## 📁 Project Structure
 
@@ -49,6 +89,8 @@ media-server/
 ├── public/                 # Static assets
 │   ├── css/style.css      # Styling
 │   └── js/                # Client-side scripts
+│       ├── client-logger.js   # Error tracking
+│       └── datastar.js        # DataStar framework (local)
 ├── src/
 │   ├── routes/            # Express routes
 │   │   ├── pages.js       # Page routes
@@ -56,11 +98,15 @@ media-server/
 │   └── services/          # Business logic
 │       ├── movieService.js    # IMDB integration
 │       ├── torrentService.js  # Torrent handling
-│       └── favoritesService.js # Favorites management
+│       ├── favoritesService.js # Favorites management
+│       ├── logger.js          # Server-side logging
+│       └── templateService.js # HTML templating
 ├── test/                  # Test files
+├── logs/                  # Application logs
 ├── data/                  # App data (favorites, etc.)
 ├── app.js                 # Main application
 ├── package.json           # Dependencies
+├── test_integration.sh    # Integration test script
 └── README.md             # This file
 ```
 
@@ -72,6 +118,7 @@ media-server/
 - `GET /torrents` - Free content browser
 - `GET /favorites` - Favorites management
 - `GET /downloads` - Download status
+- `GET /logs` - Real-time log viewer
 
 ### API
 - `GET /api/search?q=query` - Search movies
@@ -81,6 +128,8 @@ media-server/
 - `DELETE /api/favorites/:id` - Remove favorite
 - `POST /api/download` - Start torrent download
 - `GET /api/downloads` - Get download status
+- `POST /api/client-logs` - Client error reporting
+- `GET /api/logs` - Server logs (HTML format)
 
 ### Media
 - `GET /video/:filename` - Stream video with range support
@@ -101,6 +150,28 @@ DOMAIN="your-domain.local"
 
 ## 🎯 How It Works
 
+### DataStar Integration
+The app uses [DataStar](https://data-star.dev) for reactive frontend functionality:
+
+```html
+<!-- Search movies with live updates -->
+<button data-on-click="@get('/api/search?q=' + searchQuery.value)" 
+        data-target="#results">
+  Search
+</button>
+
+<!-- Add to favorites -->
+<button data-on-click="@post('/api/favorites', {title: 'Movie Title'})">
+  Add to Favorites
+</button>
+
+<!-- Reactive counter -->
+<div data-signals="{count: 0}">
+  Count: <span data-text="$count"></span>
+  <button data-on-click="$count++">Increment</button>
+</div>
+```
+
 ### Video Streaming
 ```javascript
 // Handles HTTP range requests for efficient streaming
@@ -113,20 +184,12 @@ app.get('/video/:filename', (req, res) => {
 });
 ```
 
-### Dynamic UI with DataStar
-```html
-<!-- Search movies with live updates -->
-<button data-star-get="/api/search" 
-        data-star-vals='{"q": "#searchQuery"}' 
-        data-star-target="#results">
-  Search
-</button>
-```
-
-### Torrent Integration
-- Uses WebTorrent for downloading public domain content
-- Searches Internet Archive for legal, free content
-- Real-time progress tracking
+### Client-Side Logging
+Automatic error capture and reporting:
+- JavaScript errors and unhandled promises
+- Console errors with stack traces
+- Performance metrics and user interactions
+- Offline queueing with auto-retry
 
 ## 🌍 Network Access
 
@@ -136,6 +199,7 @@ When you start the server, you'll see:
 🎯 Easy URL: http://m.local:8001
 📱 Mac name: http://Gabriels-MacBook-Pro-2.local:8001
 🌐 IP access: http://192.168.68.50:8001
+📋 Logs: /Users/user/media-server/logs
 
 🎬 Features:
   • Video streaming with seeking
@@ -147,13 +211,6 @@ When you start the server, you'll see:
 🔗 SHARE THIS: http://m.local:8001
 ```
 
-## 🧪 Testing Coverage
-
-- **Unit Tests**: Services and utilities
-- **Integration Tests**: API endpoints
-- **End-to-End Tests**: Complete user workflows
-- **Error Handling**: Graceful failure scenarios
-
 ## 🚨 Troubleshooting
 
 **Can't access from phone/TV:**
@@ -163,11 +220,17 @@ When you start the server, you'll see:
 
 **Movie search not working:**
 - Get a free OMDB API key and set OMDB_API_KEY environment variable
+- Check logs at `/logs` for detailed error information
 
 **Downloads failing:**
 - Check internet connection
 - Ensure media/ directory is writable
 - Some torrents may be slow or unavailable
+
+**DataStar not working:**
+- Check browser console for JavaScript errors
+- Visit `/integration-test.html` for diagnostic tests
+- Try incognito mode to disable browser extensions
 
 ## 💰 Cost: $0
 - Uses your existing computer and network
@@ -180,3 +243,4 @@ When you start the server, you'll see:
 - All data stored locally
 - No tracking or analytics
 - IMDB searches are anonymous
+- Client logs contain no personal information

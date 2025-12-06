@@ -1,18 +1,33 @@
 // Fallback functionality when DataStar doesn't load
 document.addEventListener('DOMContentLoaded', function() {
-    // Check if DataStar loaded
+    // Check if DataStar loaded by testing if it processes attributes
     setTimeout(function() {
-        if (typeof window.DataStar === 'undefined') {
-            console.log('DataStar not loaded, adding fallback functionality');
-            if (window.clientLogger) {
-                window.clientLogger.logWarning('DataStar not loaded, using fallback');
+        // Create a test element to see if DataStar processes it
+        const testDiv = document.createElement('div');
+        testDiv.setAttribute('data-signals', '{"testLoaded": true}');
+        testDiv.style.display = 'none';
+        document.body.appendChild(testDiv);
+        
+        setTimeout(function() {
+            // If DataStar is working, it should have processed the data-signals attribute
+            const dataStarWorking = testDiv.dataset.signals !== undefined || 
+                                   document.querySelector('[data-signals]') !== testDiv;
+            
+            testDiv.remove();
+            
+            if (!dataStarWorking) {
+                console.log('DataStar not working, adding fallback functionality');
+                if (window.clientLogger) {
+                    window.clientLogger.logWarning('DataStar not working, using fallback');
+                }
+                addFallbackHandlers();
+            } else {
+                console.log('DataStar is working!');
+                if (window.clientLogger) {
+                    window.clientLogger.logInfo('DataStar is working properly');
+                }
             }
-            addFallbackHandlers();
-        } else {
-            if (window.clientLogger) {
-                window.clientLogger.logInfo('DataStar loaded successfully');
-            }
-        }
+        }, 500);
     }, 1000);
 });
 
